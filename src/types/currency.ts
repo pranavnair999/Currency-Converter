@@ -41,7 +41,17 @@ export interface ConversionRecord {
   to: string;
   result: number;
   rate: number;
+  feePercent?: number;
   timestamp: number;
+}
+
+export interface RateAlert {
+  id: string;
+  from: string;
+  to: string;
+  condition: 'above' | 'below';
+  targetRate: number;
+  createdAt: number;
 }
 
 export type ThemeMode = 'light' | 'dark';

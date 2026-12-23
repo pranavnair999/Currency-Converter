@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  computeFeeBreakdown,
   computeSeriesStats,
   convertAmount,
+  getAlertGapPercent,
   getExchangeRate,
+  isAlertTriggered,
   parseAmount,
   rebaseRates,
   sanitizeAmountInput,
 } from './conversion';
+import { buildHistoryCsv } from './export';
 import { formatPercent, formatRate, getStartDateForRange } from './format';
 
 const SAMPLE_USD_RATES: Record<string, number> = {
@@ -98,5 +102,50 @@ describe('formatting helpers', () => {
     expect(getStartDateForRange('1M', fixed)).toBe('2026-05-15');
     expect(getStartDateForRange('3M', fixed)).toBe('2026-03-15');
     expect(getStartDateForRange('1Y', fixed)).toBe('2025-06-15');
+  });
+});
+
+describe('fee estimator', () => {
+  it('calculates fee cost, net payout, and effective rate', () => {
+    const breakdown = computeFeeBreakdown(1000, 84, 2.5);
+    expect(breakdown.midMarketResult).toBe(84000);
+    expect(breakdown.feeInSource).toBe(25);
+    expect(breakdown.feeInTarget).toBe(2100);
+    expect(breakdown.netResult).toBe(81900);
+    expect(breakdown.effectiveRate).toBeCloseTo(81.9, 6);
+  });
+
+  it('clamps out-of-range fee percentages', () => {
+    expect(computeFeeBreakdown(100, 1, -5).feeInTarget).toBe(0);
+    expect(computeFeeBreakdown(100, 1, 50).feeInTarget).toBe(25);
+  });
+});
+
+describe('rate target alerts and CSV export', () => {
+  it('evaluates above/below target conditions and percentage gap', () => {
+    expect(isAlertTriggered(85, 'above', 84)).toBe(true);
+    expect(isAlertTriggered(83, 'above', 84)).toBe(false);
+    expect(isAlertTriggered(83, 'below', 84)).toBe(true);
+    expect(isAlertTriggered(85, 'below', 84)).toBe(false);
+    expect(getAlertGapPercent(80, 84)).toBeCloseTo(5, 6);
+  });
+
+  it('formats conversion history into valid CSV rows', () => {
+    const csv = buildHistoryCsv([
+      {
+        id: '1',
+        amount: 100,
+        from: 'USD',
+        to: 'EUR',
+        result: 90,
+        rate: 0.9,
+        feePercent: 1.5,
+        timestamp: Date.UTC(2026, 0, 1, 12, 0, 0),
+      },
+    ]);
+    const lines = csv.split('\n');
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toBe('Timestamp,From,Amount,To,Converted Result,Rate,Fee (%)');
+    expect(lines[1]).toContain('USD,100,EUR,90.0000,0.900000,1.5');
   });
 });

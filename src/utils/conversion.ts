@@ -115,3 +115,61 @@ export function computeSeriesStats(points: HistoricalPoint[]): SeriesStats | nul
 
   return { current, start, min, max, average, change, changePercent };
 }
+
+export interface FeeBreakdown {
+  midMarketResult: number;
+  feeInTarget: number;
+  feeInSource: number;
+  netResult: number;
+  effectiveRate: number;
+}
+
+/**
+ * Calculates bank/card conversion markup impact on a currency conversion.
+ * `feePercent` is expressed as a percentage (e.g. 2.5 for 2.5%).
+ */
+export function computeFeeBreakdown(
+  amount: number,
+  rate: number,
+  feePercent: number,
+): FeeBreakdown {
+  const safeFee = Math.max(0, Math.min(25, Number.isFinite(feePercent) ? feePercent : 0));
+  const midMarketResult = amount * rate;
+  const fraction = safeFee / 100;
+  const feeInSource = amount * fraction;
+  const feeInTarget = midMarketResult * fraction;
+  const netResult = midMarketResult - feeInTarget;
+  const effectiveRate = rate * (1 - fraction);
+
+  return {
+    midMarketResult,
+    feeInTarget,
+    feeInSource,
+    netResult,
+    effectiveRate,
+  };
+}
+
+/**
+ * Checks whether a rate alert condition is currently satisfied.
+ */
+export function isAlertTriggered(
+  currentRate: number,
+  condition: 'above' | 'below',
+  targetRate: number,
+): boolean {
+  if (!Number.isFinite(currentRate) || !Number.isFinite(targetRate) || targetRate <= 0) {
+    return false;
+  }
+  return condition === 'above' ? currentRate >= targetRate : currentRate <= targetRate;
+}
+
+/**
+ * Formats an alert's relative percentage gap from the current rate.
+ */
+export function getAlertGapPercent(currentRate: number, targetRate: number): number {
+  if (!Number.isFinite(currentRate) || currentRate <= 0 || !Number.isFinite(targetRate)) {
+    return 0;
+  }
+  return ((targetRate - currentRate) / currentRate) * 100;
+}

@@ -1,5 +1,6 @@
-import { ArrowRight, Clock, Trash2 } from 'lucide-react';
+import { ArrowRight, Clock, Download, Trash2 } from 'lucide-react';
 import type { ConversionRecord } from '../types/currency';
+import { downloadHistoryCsv } from '../utils/export';
 import { formatCurrencyAmount, formatRate, formatRelativeTime } from '../utils/format';
 import { CurrencyFlag } from './CurrencyFlag';
 
@@ -31,15 +32,31 @@ export function HistoryCard({ records, onRestore, onClear }: HistoryCardProps) {
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={onClear}
-          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors hover:bg-[var(--negative-soft)] hover:text-[var(--negative)]"
-          style={{ color: 'var(--text-muted)' }}
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-          Clear
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => downloadHistoryCsv(records)}
+            className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors hover:border-[var(--border-strong)]"
+            style={{
+              backgroundColor: 'var(--bg-subtle)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-secondary)',
+            }}
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export CSV
+          </button>
+
+          <button
+            type="button"
+            onClick={onClear}
+            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors hover:bg-[var(--negative-soft)] hover:text-[var(--negative)]"
+            style={{ color: 'var(--text-muted)' }}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Clear
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -80,6 +97,7 @@ export function HistoryCard({ records, onRestore, onClear }: HistoryCardProps) {
                 style={{ color: 'var(--text-muted)' }}
               >
                 @{formatRate(rec.rate)}
+                {rec.feePercent && rec.feePercent > 0 ? ` • ${rec.feePercent}%` : ''}
               </span>
               <span className="mt-0.5 block text-[10px]" style={{ color: 'var(--text-muted)' }}>
                 {formatRelativeTime(rec.timestamp)}
